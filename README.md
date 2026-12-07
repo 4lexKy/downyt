@@ -34,7 +34,7 @@ Probado en:
 
 ---
 ## Uso
-No se requiere instalación. Para usar símplemente se ha de ejecutar el script principal. A continuación se pueden ver las diferentes opciones de ejecución y descarga
+No se requiere instalación. Para usar simplemente se ha de ejecutar el script principal. A continuación se pueden ver las diferentes opciones de ejecución y descarga
 
 ### Opciones de ejecución: EXCLUYENTES (solo 1 opción a la vez)
 - **-h** -> Muestra la información de uso del programa por terminal
@@ -51,7 +51,7 @@ No se requiere instalación. Para usar símplemente se ha de ejecutar el script 
 
 ### Opciones de ejecución: Se pueden combinar entre sí y con las anteriores
 - **-n URLyoutube** -> La salida estándar del programa es el nombre que quedará tras las descarga. Útil para gestión de las descargas
-- **-l** -> Si es una lista de reproduccion la descarga. Solo tiene efecto junto a las opciones de descarga
+- **-l** -> Si es una lista de reproducción la descarga. Solo tiene efecto junto a las opciones de descarga
 - **-p rutaDeDescarga** -> Solo tiene efecto junto a las opciones de descarga.
 
 *De forma predeterminada NO se descargan las listas de reproducción.
