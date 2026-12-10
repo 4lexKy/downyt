@@ -49,8 +49,8 @@ cd $(dirname $0)
 #Git: https://github.com/yt-dlp/yt-dlp/#release-files
 if [[ ! -e "./yt-dlp" ]]; then
     curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./yt-dlp
-    chmod 744 yt-dlp
 fi
+chmod 744 ./yt-dlp
 
 #Actualización
 # ./yt-dlp --version
