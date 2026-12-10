@@ -233,9 +233,9 @@ case "$modo" in
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo "Decargando audio en modo '$rutaDeConfiguracion'"
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" ${opcionesYtDlp} 2>/dev/null
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename ${opcionesYtDlp} 2>/dev/null
         fi
     ;;
     "video")
@@ -266,7 +266,9 @@ case "$modo" in
     "todo")
         if [ "$nombre" = false ]; then
             echo -e "\nDescarga A:"
-            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            # En caso de descargar audio solo quiero el nombre original
+            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" ${opcionesYtDlp} 2>/dev/null
 
             echo -e "\nDescarga B:"
             "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s" ${opcionesYtDlp} 2>/dev/null # 1>&2
