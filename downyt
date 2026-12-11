@@ -110,8 +110,10 @@ echo "
 echo "
 --format \"bestaudio/best\"
 
+--extract-audio
+--audio-format opus
+
 --js-runtimes node
---merge-output-format mkv
 --paths temp:$rutaTemporales
 
 # --- COMPORTAMIENTO ---
