@@ -31,7 +31,8 @@
 # 29.10.2026 v.2.00 - Programa plenament útil i funcional.
 # 26.11.2026 v.2.01 - En caso de no existir ./yt-dlp, soluciona automaticamente la dependencia
 # 26.11.2026 v.2.02 - Script adaptado a ser lanzado desde diferentes rutas
-version="v.2.02"
+# 11.12.2026 2.2.03 - Reforzadas rutas, ahora las carpetas pueden tener espacios sin romper nada
+version="v.2.03"
 
 #Ubicamos en el directorio del script
 cd $(dirname $0)
@@ -59,7 +60,7 @@ chmod 744 ./yt-dlp
 #Configuraciones manuales
 rutaDescargas="$(dirname $0)-descargas"
 rutaConfig="$rutaDescargas/confd"
-mkdir -p $rutaDescargas $rutaConfig
+mkdir -p "$rutaDescargas" "$rutaConfig"
 rutaTemporales="zTemp" #estarà detro de rutaDescargas
 
 #Creación de archivo de configuración y carpetas
@@ -218,7 +219,7 @@ esac
 ejecutar="./yt-dlp"
 
 #Opciones comunes a todas las descargas
-opcionesYtDlp="--paths $rutaDescargas $listaReproduccion $URL"
+opcionesYtDlp=(--paths "$rutaDescargas" "$listaReproduccion" "$URL")
 
 case "$modo" in
     "help")
@@ -233,9 +234,9 @@ case "$modo" in
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo "Decargando audio en modo '$rutaDeConfiguracion'"
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
         fi
     ;;
     "video")
@@ -258,36 +259,36 @@ case "$modo" in
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo "Decargando vídeo en modo '$rutaDeConfiguracion'"
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" ${opcionesYtDlp} 2>/dev/null # 1>&2
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
         fi
     ;;
     "todo")
         if [ "$nombre" = false ]; then
             echo -e "\nDescarga A:"
-            # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
             # En caso de descargar audio solo quiero el nombre original
-            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
 
             echo -e "\nDescarga B:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s" ${opcionesYtDlp} 2>/dev/null # 1>&2
+            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
 
             echo -e "\nDescarga C:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s" ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
 
             echo -e "\nDescarga D:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s" ${opcionesYtDlp} 2>/dev/null # 1>&2
+            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
 
             echo
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s"  --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s"  --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s"  --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s"  --simulate --print filename ${opcionesYtDlp} 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
 
         fi
     ;;
