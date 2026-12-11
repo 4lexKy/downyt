@@ -31,6 +31,7 @@ Sí, tiene dependencias de:
 ### Sistemas operativos compatibles
 Probado en:
 - Debian
+- Fedora
 
 ---
 ## Uso
