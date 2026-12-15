@@ -31,11 +31,12 @@
 # 29.10.2026 v.2.00 - Programa plenament útil i funcional.
 # 26.11.2026 v.2.01 - En caso de no existir ./yt-dlp, soluciona automaticamente la dependencia
 # 26.11.2026 v.2.02 - Script adaptado a ser lanzado desde diferentes rutas
-# 11.12.2026 2.2.03 - Reforzadas rutas, ahora las carpetas pueden tener espacios sin romper nada
-version="v.2.03"
+# 11.12.2026 v.2.03 - Reforzadas rutas, ahora las carpetas pueden tener espacios sin romper nada
+# 15.12.2026 v.2.04 - Descarga de miniatura+descripcion+fecha+enlace en -t, y errores menores
+version="v.2.04"
 
 #Ubicamos en el directorio del script
-cd $(dirname $0)
+cd $(dirname "$0")
 
 #Instala dependencias
 # ffmpeg ffprobe python3 nodejs
@@ -58,7 +59,7 @@ chmod 744 ./yt-dlp
 ./yt-dlp --update-to stable@latest >/dev/null 2>&1
 
 #Configuraciones manuales
-rutaDescargas="$(dirname $0)-descargas"
+rutaDescargas="$(pwd)/$(basename "$0")-descargas"
 rutaConfig="$rutaDescargas/confd"
 mkdir -p "$rutaDescargas" "$rutaConfig"
 rutaTemporales="zTemp" #estarà detro de rutaDescargas
@@ -267,6 +268,7 @@ case "$modo" in
         fi
     ;;
     "todo")
+        #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo -e "\nDescarga A:"
             # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
@@ -281,6 +283,20 @@ case "$modo" in
 
             echo -e "\nDescarga D:"
             "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
+
+                # Descarga Miniatura + Descripción con Fecha de subida + enlace
+            # Miniatura
+            yt-dlp --skip-download --write-thumbnail --convert-thumbnails png -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            # Descripción
+            yt-dlp --skip-download --write-description -o "%(uploader)s/%(title)s/%(upload_date,upload_date>%Y-%m-%d)s - %(id)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            # Fecha
+            #La fecha no es necesaria, la añadimos direntamente en el nombre del archivo de la descripción
+            # yt-dlp --skip-download --print "%(upload_date,upload_date>%Y-%m-%d)s" "${opcionesYtDlp[@]}"
+            # Enlace (añadido al inicio de la descripción)
+            rutaConcreta=$("$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/borrar.%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null)
+            rutaConcreta=$(dirname "$rutaConcreta")
+            rutaConcreta=( "${rutaConcreta}"/*.description )
+            sed -i "1i $URL" "$rutaConcreta"
 
             echo
         else

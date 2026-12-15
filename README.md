@@ -48,7 +48,7 @@ No se requiere instalación. Para usar simplemente se ha de ejecutar el script p
 >>**b** o **B** -> Descarga el vídeo en 1080p con el máximo bitrate
 
 >>**c** o **B** -> Descarga el vídeo en la máxima resolución existente
-- **-t URLyoutube** -> Descarga las 4 versiones a la vez (audio + 1080-AV1 + 1080-MaxBR + MaxRes)
+- **-t URLyoutube** -> Descarga las 4 versiones a la vez (audio + 1080-AV1 + 1080-MaxBR + MaxRes) Adenmás descarga la miniatura del vídeo y la descripción. La descripción contiene la fecha en el nombre y el enlace de youtube en la primera línea de su interior.
 
 ### Opciones de ejecución: Se pueden combinar entre sí y con las anteriores
 - **-n URLyoutube** -> La salida estándar del programa es el nombre que quedará tras las descarga. Útil para gestión de las descargas
