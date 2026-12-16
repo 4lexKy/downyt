@@ -5,7 +5,7 @@
 
 # Informaciónpersonal #
 .megaignore
-downyt-descargas
+*-descargas
 #######################
 
 # Binarios ############

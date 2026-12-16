@@ -34,7 +34,13 @@
 # 11.12.2026 v.2.03 - Reforzadas rutas, ahora las carpetas pueden tener espacios sin romper nada
 # 15.12.2026 v.2.04 - Descarga de miniatura+descripcion+fecha+enlace en -t, y errores menores
 # 16.12.2026 v.2.05 - Adaptada instalación de dependencias a Debian y Fedora
-version="v.2.05"
+#            v.2.06 - Añadidas opciones -d y -m. Adaptadas a modo nombre.
+#                   - Corregidos todos los /dev/null tanto quitados como puestos
+#                   - Añadidos avisos de que /dev/null deben permanecer
+#                   - Modificados mensajes al usuario, mejoras de comunicación
+#                   - Reordenada ejecución de dependencias y yt-dlp
+#            v.3.00 - Comprobación de todas las opciones funcionando
+version="v.3.00"
 
 #Ubicamos en el directorio del script
 cd $(dirname "$0")
@@ -45,12 +51,13 @@ cd $(dirname "$0")
 # - python3
 # - nodejs
 # - curl
-(
+
+dependencias() {
     # Comprobación de dependencias
-    command -v ffmpeg  || dependencias=1
-    command -v python3 || dependencias=1
-    command -v curl || dependencias=1
-    (command -v nodejs  || command -v node ) || dependencias=1
+    command -v ffmpeg 2>/dev/null 1>&2  || dependencias=1
+    command -v python3 2>/dev/null 1>&2 || dependencias=1
+    command -v curl 2>/dev/null 1>&2    || dependencias=1
+    (command -v nodejs 2>/dev/null 1>&2 || command -v node 2>/dev/null 1>&2 ) || dependencias=1
 
     #Instalación de dependencias
     if [[ "$dependencias" == "1" ]]; then
@@ -73,19 +80,20 @@ cd $(dirname "$0")
             exit 1
         fi
     fi
+}
 
-) >/dev/null 2>&1
+dependenciaYT-DLP() {
+    #Instalacion (desde git oficial)
+    #Git: https://github.com/yt-dlp/yt-dlp/#release-files
+    if [[ ! -e "./yt-dlp" ]]; then
+        curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./yt-dlp
+    fi
+    chmod 744 ./yt-dlp
 
-#Instalacion (desde git oficial)
-#Git: https://github.com/yt-dlp/yt-dlp/#release-files
-if [[ ! -e "./yt-dlp" ]]; then
-    curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./yt-dlp
-fi
-chmod 744 ./yt-dlp
-
-#Actualización
-# ./yt-dlp --version
-./yt-dlp --update-to stable@latest >/dev/null 2>&1
+    #Actualización
+    # ./yt-dlp --version
+    ./yt-dlp --update-to stable@latest >/dev/null 2>&1
+}
 
 #Configuraciones manuales
 rutaDescargas="$(pwd)/$(basename "$0")-descargas"
@@ -178,12 +186,14 @@ echo "
 help()
 {
     echo -e "\t\tUso:"
-    echo -e "\t> $0 [args...] urlVideo"
+    echo -e "\t> $0 [args...] \"urlVideo\""
     echo
     echo -e "\t\tModos (excluyentes):"
-    echo -e "\t-h -> Muestra instrucciones (sin url)"
+    echo -e "\t-h -> Muestra instrucciones"
     echo -e "\t-i -> Muestra información del vídeo"
     echo -e "\t-t -> Descarga audio y los 3 videos"
+    echo -e "\t-m -> Descarga miniatura"
+    echo -e "\t-d -> Descarga descripción (con fecha de subida y enlace)"
     echo -e "\t-a -> Descarga audio"
     echo -e "\t-v [opt] -> Descarga vídeo:"
     echo -e "\t\t -v A -> Video 1080-AV1 (mejor teórico)"
@@ -193,11 +203,12 @@ help()
     echo -e "\t\tExtras:"
     echo -e "\t-n -> Muestra el nombre, usa junto a -a o -v"
     echo -e "\t-l -> Si el video esta en una lista la descarga"
-    echo -e "\t-p RUTA -> Ruda donde se descargará"
+    echo -e "\t-p RUTA -> Ruta destino de los archivos"
     echo
-    echo -e "\t *Enlace de lista descarga la lista"
+    echo -e "\t *En enlace de una lista -> descarga la lista completa"
+    echo -e "\t *Un vídeo en una lista -> sin -l solo descarga el vídeo"
     echo
-    exit
+    exit 0
 }
 
 
@@ -212,14 +223,17 @@ modo="-1"           #Indica que va a hacer
 videoConf="-1"      #Si es video, que tipo
 nombre=false        #Si muestra el nombre que està descargando
 listaReproduccion="--no-playlist"
-while getopts "hiav:tnlp:" opt; do
+while getopts "hiav:tmdnlp:" opt; do
     case "$opt" in
         #Excluyentes (que hará: ayuda/info/descargaA/descargaV/todo)
         h) modo="help"  ;;  #Mostramos informacion de uso
         i) modo="info"  ;;  #Mostramos información del video
         a) modo="audio" ;;
         v) modo="video"; videoConf="$OPTARG" ;;
-        t) modo="todo"  ;;  #Descarga los 3 modos de video
+        t) modo="todo" ;;  #Descarga los 3 modos de video
+        m) modo="miniatura" ;;  #Descarga la miniatura
+        d) modo="descripcion" ;; #Descarga la descripción (+ fecha + enlace)
+
         #Comportamiento (devuelve nombre / descarga lista /cambia ruta)
         n) nombre=true ;;  #Muestra solo el nombre del fichero
         l) listaReproduccion="--yes-playlist" ;;    #Si es una lista descarga la lista
@@ -244,7 +258,6 @@ case "$#" in
         ;;
 esac
 
-
     # MAIN - USO
 [ "$nombre" = false ] && echo "Versión $version"
 #Generamos la ruta al ejecutable que descarga
@@ -253,6 +266,19 @@ ejecutar="./yt-dlp"
 #Opciones comunes a todas las descargas
 opcionesYtDlp=(--paths "$rutaDescargas" "$listaReproduccion" "$URL")
 
+#Solventamos dependencias (excepto si se trata del modo help)
+if [ "$modo" != "help" ]; then
+    if [ "$nombre" = false ]; then  #Si se pide solo nombre es ejecución silenciosa
+        echo "Solventando dependencias (puede necesitar contraseña)"
+        dependencias
+        dependenciaYT-DLP
+    else
+        dependencias 2>/dev/null 1>&2       # este /dev/null se debe mantener
+        dependenciaYT-DLP 2>/dev/null 1>&2  # este /dev/null se debe mantener
+    fi
+fi
+
+# CASE DEL MODO
 case "$modo" in
     "help")
         help
@@ -266,9 +292,9 @@ case "$modo" in
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo "Decargando audio en modo '$rutaDeConfiguracion'"
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}"
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
         fi
     ;;
     "video")
@@ -291,59 +317,88 @@ case "$modo" in
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo "Decargando vídeo en modo '$rutaDeConfiguracion'"
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" "${opcionesYtDlp[@]}"
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaDeConfiguracion" -o "%(uploader)s/%(title)s/%(title)s [${rutaDeConfiguracion}].%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
         fi
     ;;
     "todo")
         #Se ejecuta la descarga salvo que se pida el nombre
         if [ "$nombre" = false ]; then
             echo -e "\nDescarga A:"
-            # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            # "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s" "${opcionesYtDlp[@]}"
             # En caso de descargar audio solo quiero el nombre original
-            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}"
 
             echo -e "\nDescarga B:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
+            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s" "${opcionesYtDlp[@]}"
 
             echo -e "\nDescarga C:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s" "${opcionesYtDlp[@]}"
 
             echo -e "\nDescarga D:"
-            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null # 1>&2
+            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s" "${opcionesYtDlp[@]}"
 
                 # Descarga Miniatura + Descripción con Fecha de subida + enlace
             # Miniatura
-            yt-dlp --skip-download --write-thumbnail --convert-thumbnails png -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}" 2>/dev/null
-            # Descripción
-            yt-dlp --skip-download --write-description -o "%(uploader)s/%(title)s/%(upload_date,upload_date>%Y-%m-%d)s - %(id)s" "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --skip-download --write-thumbnail --convert-thumbnails png -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}"
+            # Descripción (con fecha y enlace)
+            "$ejecutar" --skip-download --write-description -o "%(uploader)s/%(title)s/%(upload_date,upload_date>%Y-%m-%d)s - %(id)s" "${opcionesYtDlp[@]}"
             # Fecha
             #La fecha no es necesaria, la añadimos direntamente en el nombre del archivo de la descripción
-            # yt-dlp --skip-download --print "%(upload_date,upload_date>%Y-%m-%d)s" "${opcionesYtDlp[@]}"
+            # "$ejecutar" --skip-download --print "%(upload_date,upload_date>%Y-%m-%d)s" "${opcionesYtDlp[@]}"
             # Enlace (añadido al inicio de la descripción)
-            rutaConcreta=$("$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/borrar.%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null)
+            rutaConcreta=$("$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/borrar.%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null) # este /dev/null se debe mantener
             rutaConcreta=$(dirname "$rutaConcreta")
             rutaConcreta=( "${rutaConcreta}"/*.description )
             sed -i "1i $URL" "$rutaConcreta"
 
             echo
         else
-            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/%(title)s [${rutaConf}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfA -o "%(uploader)s/%(title)s/%(title)s [${rutaConfA}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfB -o "%(uploader)s/%(title)s/%(title)s [${rutaConfB}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
 
-            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null
+            "$ejecutar" --config-location $rutaConfig/$rutaConfC -o "%(uploader)s/%(title)s/%(title)s [${rutaConfC}].%(ext)s"  --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
 
+        fi
+    ;;
+    "miniatura")
+        # Miniatura
+        if [ "$nombre" = false ]; then
+            "$ejecutar" --skip-download --write-thumbnail --convert-thumbnails png -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" "${opcionesYtDlp[@]}"
+        else
+            "$ejecutar" --skip-download --write-thumbnail --convert-thumbnails png -o "%(uploader)s/%(title)s/%(title)s.%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
+        fi
+    ;;
+    "descripcion")
+        # Descripción (con fecha y enlace)
+        if [ "$nombre" = false ]; then
+            "$ejecutar" --skip-download --write-description -o "%(uploader)s/%(title)s/%(upload_date,upload_date>%Y-%m-%d)s - %(id)s" "${opcionesYtDlp[@]}"
+            # Fecha
+            #La fecha no es necesaria, la añadimos direntamente en el nombre del archivo de la descripción
+            # "$ejecutar" --skip-download --print "%(upload_date,upload_date>%Y-%m-%d)s" "${opcionesYtDlp[@]}"
+            # Enlace (añadido al inicio de la descripción)
+            rutaConcreta=$("$ejecutar" --config-location "$rutaConfig/$rutaConf" -o "%(uploader)s/%(title)s/ejemplo.%(ext)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null) # este /dev/null se debe mantener
+            rutaConcreta=$(dirname "$rutaConcreta")
+            rutaConcreta=( "${rutaConcreta}"/*.description )
+            # Aplicamos sed teniendo en cuenta cuando el fichero está vacío
+            if [ -s "$rutaConcreta" ]; then
+                sed -i "1i $URL" "$rutaConcreta"
+            else
+                printf '%s\n' "$URL" > "$rutaConcreta"
+            fi
+        else
+            "$ejecutar" --skip-download --write-description -o "%(uploader)s/%(title)s/%(upload_date,upload_date>%Y-%m-%d)s - %(id)s" --simulate --print filename "${opcionesYtDlp[@]}" 2>/dev/null # este /dev/null se debe mantener
         fi
     ;;
     *)
         if [ "$nombre" = true ]; then
-            "$ejecutar" --simulate --print filename $URL 2>/dev/null
+            "$ejecutar" --simulate --print filename $URL 2>/dev/null # este /dev/null se debe mantener
         else
-            echo "De momento no va sin modo"
+            echo "Elige un modo para descargar (usa -h)"
         fi
     ;;
 esac
