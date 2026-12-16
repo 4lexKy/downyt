@@ -33,18 +33,47 @@
 # 26.11.2026 v.2.02 - Script adaptado a ser lanzado desde diferentes rutas
 # 11.12.2026 v.2.03 - Reforzadas rutas, ahora las carpetas pueden tener espacios sin romper nada
 # 15.12.2026 v.2.04 - Descarga de miniatura+descripcion+fecha+enlace en -t, y errores menores
-version="v.2.04"
+# 16.12.2026 v.2.05 - Adaptada instalación de dependencias a Debian y Fedora
+version="v.2.05"
 
 #Ubicamos en el directorio del script
 cd $(dirname "$0")
 
 #Instala dependencias
 # ffmpeg ffprobe python3 nodejs
-# sudo apt install -y ffmpeg python3 nodejs curl
+# - ffmpeg
+# - python3
+# - nodejs
+# - curl
 (
-    command -v ffmpeg  || sudo apt install -y ffmpeg
-    command -v python3 || sudo apt install -y python3
-    (command -v nodejs  || command -v node ) || sudo apt install -y nodejs
+    # Comprobación de dependencias
+    command -v ffmpeg  || dependencias=1
+    command -v python3 || dependencias=1
+    command -v curl || dependencias=1
+    (command -v nodejs  || command -v node ) || dependencias=1
+
+    #Instalación de dependencias
+    if [[ "$dependencias" == "1" ]]; then
+        if command -v apt >/dev/null 2>&1; then
+            # Dependencias Debian
+            sudo apt install -y ffmpeg
+            sudo apt install -y python3
+            sudo apt install -y nodejs
+            sudo apt install -y curl
+        elif command -v dnf >/dev/null 2>&1; then
+            # Dependencias Fedora
+            #Añadir los repos RPM Fusion es necesario para ffmpeg
+            sudo dnf install https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+            sudo dnf install -y ffmpeg
+            sudo dnf install -y python3
+            sudo dnf install -y nodejs
+            sudo dnf install -y curl
+        else
+            echo "No existe ni apt ni dnf como gestores de paquetes... saliendo" >&2
+            exit 1
+        fi
+    fi
+
 ) >/dev/null 2>&1
 
 #Instalacion (desde git oficial)
