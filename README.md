@@ -23,10 +23,11 @@ No requiere instalación
 
 ### Dependencias
 Sí, tiene dependencias de:
-- ffmpeg (Debian/Ubuntu)
-- python3 (Debian/Ubuntu)
-- nodejs (Debian/Ubuntu)
-- curl (Debian/Ubuntu)
+- ffmpeg
+- python3
+- nodejs
+- curl
+- quickjs
 
 ### Sistemas operativos compatibles
 Probado en:

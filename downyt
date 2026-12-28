@@ -51,6 +51,7 @@ cd $(dirname "$0")
 # - python3
 # - nodejs
 # - curl
+# - quickjs
 
 dependencias() {
     # Comprobación de dependencias
@@ -58,6 +59,7 @@ dependencias() {
     command -v python3 2>/dev/null 1>&2 || dependencias=1
     command -v curl 2>/dev/null 1>&2    || dependencias=1
     (command -v nodejs 2>/dev/null 1>&2 || command -v node 2>/dev/null 1>&2 ) || dependencias=1
+    command -v qjs 2>/dev/null 1>&2    || dependencias=1
 
     #Instalación de dependencias
     if [[ "$dependencias" == "1" ]]; then
@@ -67,6 +69,7 @@ dependencias() {
             sudo apt install -y python3
             sudo apt install -y nodejs
             sudo apt install -y curl
+            sudo apt install -y quickjs
         elif command -v dnf >/dev/null 2>&1; then
             # Dependencias Fedora
             #Añadir los repos RPM Fusion es necesario para ffmpeg
@@ -75,6 +78,7 @@ dependencias() {
             sudo dnf install -y python3
             sudo dnf install -y nodejs
             sudo dnf install -y curl
+            sudo dnf install -y quickjs-ng
         else
             echo "No existe ni apt ni dnf como gestores de paquetes... saliendo" >&2
             exit 1
@@ -264,7 +268,7 @@ esac
 ejecutar="./yt-dlp"
 
 #Opciones comunes a todas las descargas
-opcionesYtDlp=(--paths "$rutaDescargas" "$listaReproduccion" "$URL")
+opcionesYtDlp=(--no-js-runtimes --js-runtimes quickjs --paths "$rutaDescargas" "$listaReproduccion" "$URL")
 
 #Solventamos dependencias (excepto si se trata del modo help)
 if [ "$modo" != "help" ]; then
